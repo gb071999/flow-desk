@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作與專案進度追蹤</title>
+  <style>
+    :root {
+      --bg: #F7EDE2;
+      --panel: #fffaf4;
+      --panel-2: #f3e4d6;
+      --ink: #2f2a25;
+      --muted: #776a61;
+      --line: #ead8cb;
+      --green: #84A59D;
+      --green-soft: #e3eeea;
+      --amber: #F6BD60;
+      --amber-soft: #fff0cf;
+      --red: #F28482;
+      --red-soft: #F5CAC3;
+      --blue: #84A59D;
+      --blue-soft: #e3eeea;
+      --shadow: 0 14px 32px rgba(95, 77, 60, 0.11);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(246, 189, 96, 0.26), transparent 34%),
+        linear-gradient(315deg, rgba(132, 165, 157, 0.22), transparent 38%),
+        linear-gradient(180deg, rgba(245, 202, 195, 0.18), transparent 42%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; cursor: pointer; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: rgba(255, 250, 244, 0.86);
+      backdrop-filter: blur(14px);
+      padding: 22px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: var(--amber);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .side-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      margin: 22px 0 8px;
+      text-transform: uppercase;
+    }
+
+    .project-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .project-button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 12px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      min-height: 44px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .project-button.active,
+    .project-button:hover { background: rgba(246, 189, 96, 0.22); }
+
+    .project-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(47, 42, 37, 0.14);
+    }
+
+    .project-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .project-count {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .quick-form {
+      display: grid;
+      gap: 9px;
+      padding-top: 2px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      border-radius: 8px;
+      color: var(--ink);
+      padding: 10px 11px;
+      min-height: 40px;
+      outline: 0;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(132, 165, 157, 0.22);
+    }
+
+    .primary-btn,
+    .ghost-btn,
+    .icon-btn,
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 8px;
+      font-weight: 800;
+    }
+
+    .primary-btn {
+      min-height: 40px;
+      background: var(--green);
+      color: var(--ink);
+      padding: 0 14px;
+    }
+
+    .ghost-btn {
+      min-height: 40px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      flex: 0 0 auto;
+    }
+
+    .mini-btn {
+      min-height: 30px;
+      padding: 0 9px;
+      background: var(--panel-2);
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .mini-btn.danger {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .main {
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.02;
+    }
+
+    .topbar p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(132, 165, 157, 0.16);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .category-tab {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 244, 0.9);
+      color: var(--ink);
+      padding: 0 12px;
+      font-weight: 800;
+    }
+
+    .category-tab.active,
+    .category-tab:hover {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--ink);
+    }
+
+    .category-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: rgba(255, 250, 244, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 94px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 9px;
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 150px 150px 150px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .searchbox { position: relative; }
+
+    .searchbox svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .searchbox input { padding-left: 39px; }
+
+    .board {
+      display: grid;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .project-card,
+    .completed-shell,
+    .trash-shell {
+      background: rgba(255, 250, 244, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(95, 77, 60, 0.07);
+    }
+
+    .project-card.complete {
+      opacity: 0.92;
+    }
+
+    .project-card[draggable="true"],
+    .task[draggable="true"] {
+      cursor: grab;
+    }
+
+    .project-card.dragging,
+    .task.dragging {
+      opacity: 0.45;
+    }
+
+    .project-head,
+    .completed-head,
+    .trash-head {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 14px;
+      background: rgba(255, 250, 244, 0.82);
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .project-head:hover,
+    .completed-head:hover,
+    .trash-head:hover {
+      background: rgba(246, 189, 96, 0.18);
+    }
+
+    .chevron {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: rgba(132, 165, 157, 0.16);
+      color: var(--muted);
+      transform: rotate(-90deg);
+      transition: transform 140ms ease;
+    }
+
+    .project-card.open .chevron,
+    .completed-shell.open .chevron,
+    .trash-shell.open .chevron {
+      transform: rotate(0deg);
+    }
+
+    .project-name-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .project-name-row h3,
+    .completed-head h3,
+    .trash-head h3 {
+      margin: 0;
+      font-size: 17px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-wrap {
+      display: grid;
+      grid-template-columns: minmax(90px, 160px) auto;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .progress-track {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(132, 165, 157, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    .badge,
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 0 8px;
+      background: rgba(132, 165, 157, 0.14);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.overdue,
+    .badge.overdue {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .project-body,
+    .completed-body,
+    .trash-body {
+      display: none;
+      border-top: 1px solid var(--line);
+      padding: 12px;
+    }
+
+    .project-card.open .project-body,
+    .completed-shell.open .completed-body,
+    .trash-shell.open .trash-body {
+      display: grid;
+      gap: 10px;
+    }
+
+    .task-list,
+    .trash-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .project-tools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .task,
+    .trash-item {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 145px 110px 120px 120px auto;
+      align-items: center;
+      gap: 10px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--green);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .trash-item {
+      grid-template-columns: minmax(180px, 1fr) auto;
+      border-left-color: var(--muted);
+    }
+
+    .task.priority-high { border-left-color: var(--red); }
+    .task.priority-medium { border-left-color: var(--amber); }
+    .task.priority-low { border-left-color: var(--blue); }
+
+    .task-main,
+    .trash-main {
+      min-width: 0;
+    }
+
+    .task-main h4,
+    .trash-main h4 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .task-main p,
+    .trash-main p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .task select {
+      width: 100%;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffdf8;
+      color: var(--ink);
+      padding: 6px 8px;
+      outline: 0;
+    }
+
+    .task-actions,
+    .trash-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+      background: rgba(255, 250, 244, 0.58);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+    }
+
+    .add-task-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .completed-shell,
+    .trash-shell {
+      margin-top: 8px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(24, 31, 29, 0.42);
+      z-index: 20;
+    }
+
+    .modal.open { display: flex; }
+
+    .dialog {
+      width: min(720px, 100%);
+      max-height: min(820px, calc(100vh - 40px));
+      overflow: auto;
+      background: var(--panel);
+      border-radius: 8px;
+      box-shadow: 0 24px 68px rgba(24, 31, 29, 0.26);
+      border: 1px solid var(--line);
+    }
+
+    .dialog-head,
+    .dialog-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-foot {
+      border-top: 1px solid var(--line);
+      border-bottom: 0;
+      justify-content: flex-end;
+    }
+
+    .dialog-head h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .dialog-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .span-2 { grid-column: 1 / -1; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .check-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--green);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--ink);
+      color: white;
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: 160ms ease;
+      z-index: 30;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1120px) {
+      .app { grid-template-columns: 1fr; }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .project-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      .quick-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quick-form button { grid-column: 1 / -1; }
+
+      .task {
+        grid-template-columns: minmax(200px, 1fr) 145px 110px;
+      }
+
+      .task-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .main,
+      .sidebar { padding: 16px; }
+
+      .topbar,
+      .category-actions,
+      .toolbar,
+      .stats,
+      .dialog-body,
+      .project-head,
+      .completed-head,
+      .task {
+        grid-template-columns: 1fr;
+      }
+
+      .actions,
+      .project-summary,
+      .task-actions {
+        justify-content: flex-start;
+      }
+
+      .project-list,
+      .quick-form { grid-template-columns: 1fr; }
+
+      .progress-wrap {
+        grid-template-columns: minmax(120px, 1fr) auto;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+            <path d="M4 6.5h16M4 12h10M4 17.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Flow Desk</h1>
+          <p>工作與專案進度</p>
+        </div>
+      </div>
+
+      <div class="side-label">專案</div>
+      <div id="projectList" class="project-list"></div>
+
+      <div class="side-label">新增專案</div>
+      <form id="projectForm" class="quick-form">
+        <div class="field">
+          <label for="projectName">名稱</label>
+          <input id="projectName" required maxlength="36" placeholder="例如：官網改版">
+        </div>
+        <div class="field">
+          <label for="projectCategory">分頁</label>
+          <select id="projectCategory"></select>
+        </div>
+        <div class="field">
+          <label for="projectColor">顏色</label>
+          <select id="projectColor">
+            <option value="#84A59D">鼠尾草綠</option>
+            <option value="#F6BD60">暖黃</option>
+            <option value="#F5CAC3">粉霧</option>
+            <option value="#F28482">珊瑚紅</option>
+            <option value="#F7EDE2">米白</option>
+          </select>
+        </div>
+        <button class="primary-btn" type="submit">＋ 新增專案</button>
+      </form>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="viewTitle">全部專案</h2>
+          <p id="viewSubtitle">以專案為單位追蹤任務層級、完成比例與到期風險。</p>
+        </div>
+        <div class="actions">
+          <span id="syncStatus" class="sync-status">本機模式</span>
+          <button id="syncSettingsBtn" class="ghost-btn" title="雲端設定">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v18M5 8h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            雲端設定
+          </button>
+          <button id="syncPullBtn" class="ghost-btn" title="從雲端載入">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            載入
+          </button>
+          <button id="syncPushBtn" class="ghost-btn" title="同步到雲端">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 21V9m0 0 4 4m-4-4-4 4M5 3h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            同步
+          </button>
+          <button id="exportBtn" class="ghost-btn" title="匯出資料">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            匯出
+          </button>
+        </div>
+      </header>
+
+      <section id="categoryTabs" class="category-tabs" aria-label="分頁切換"></section>
+
+      <section class="stats" aria-label="工作統計">
+        <div class="stat"><span>專案數</span><strong id="statTotal">0</strong></div>
+        <div class="stat"><span>進行中專案</span><strong id="statActive">0</strong></div>
+        <div class="stat"><span>完成專案</span><strong id="statDone">0</strong></div>
+        <div class="stat"><span>逾期任務</span><strong id="statOverdue">0</strong></div>
+      </section>
+
+      <section class="toolbar" aria-label="篩選工具">
+        <div class="field searchbox">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input id="searchInput" placeholder="搜尋專案、任務、描述或負責人">
+        </div>
+        <div class="field">
+          <select id="priorityFilter" aria-label="優先級篩選">
+            <option value="all">全部優先級</option>
+            <option value="high">高優先</option>
+            <option value="medium">中優先</option>
+            <option value="low">低優先</option>
+          </select>
+        </div>
+        <div class="field">
+          <select id="ownerFilter" aria-label="負責人篩選">
+            <option value="all">全部負責人</option>
+          </select>
+        </div>
+        <div class="field">
+          <select id="sortSelect" aria-label="排序">
+            <option value="custom">自訂排序</option>
+            <option value="due">依到期日</option>
+            <option value="priority">依優先級</option>
+            <option value="created">依建立時間</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="board" class="board" aria-label="專案與任務列表"></section>
+    </main>
+  </div>
+
+  <div id="taskModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form id="taskForm" class="dialog">
+      <div class="dialog-head">
+        <h3 id="modalTitle">新增任務</h3>
+        <button class="icon-btn" type="button" id="closeModalBtn" title="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="taskId">
+        <div class="field span-2">
+          <label for="taskTitle">任務名稱</label>
+          <input id="taskTitle" required maxlength="80" placeholder="例如：整理週會進度報告">
+        </div>
+        <div class="field">
+          <label for="taskProject">專案</label>
+          <select id="taskProject"></select>
+        </div>
+        <div class="field">
+          <label for="taskStatus">狀態</label>
+          <select id="taskStatus">
+            <option value="todo">待處理</option>
+            <option value="doing">進行中</option>
+            <option value="review">檢查中</option>
+            <option value="done">完成</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskPriority">優先級</label>
+          <select id="taskPriority">
+            <option value="high">高</option>
+            <option value="medium">中</option>
+            <option value="low">低</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskDue">到期日</label>
+          <input id="taskDue" type="date">
+        </div>
+        <div class="field">
+          <label for="taskOwner">負責人</label>
+          <input id="taskOwner" maxlength="28" placeholder="例如：我">
+        </div>
+        <div class="field span-2">
+          <label for="taskNotes">備註</label>
+          <textarea id="taskNotes" maxlength="240" placeholder="關鍵交付、阻塞、下一步"></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="ghost-btn" type="button" id="cancelTaskBtn">取消</button>
+        <button class="primary-btn" type="submit">儲存任務</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="projectModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <form id="editProjectForm" class="dialog">
+      <div class="dialog-head">
+        <h3 id="projectModalTitle">編輯專案</h3>
+        <button class="icon-btn" type="button" id="closeProjectModalBtn" title="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="editProjectId">
+        <div class="field">
+          <label for="editProjectName">名稱</label>
+          <input id="editProjectName" required maxlength="36">
+        </div>
+        <div class="field">
+          <label for="editProjectCategory">分頁</label>
+          <select id="editProjectCategory"></select>
+        </div>
+        <div class="field">
+          <label for="editProjectColor">顏色</label>
+          <select id="editProjectColor">
+            <option value="#84A59D">鼠尾草綠</option>
+            <option value="#F6BD60">暖黃</option>
+            <option value="#F5CAC3">粉霧</option>
+            <option value="#F28482">珊瑚紅</option>
+            <option value="#F7EDE2">米白</option>
+          </select>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="ghost-btn" type="button" id="cancelProjectBtn">取消</button>
+        <button class="primary-btn" type="submit">儲存專案</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="categoryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <form id="categoryForm" class="dialog">
+      <div class="dialog-head">
+        <h3 id="categoryModalTitle">新增分頁</h3>
+        <button class="icon-btn" type="button" id="closeCategoryModalBtn" title="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="categoryId">
+        <div class="field span-2">
+          <label for="categoryName">分頁名稱</label>
+          <input id="categoryName" required maxlength="24" placeholder="例如：生活">
+        </div>
+        <label class="check-row span-2">
+          <input id="categoryViewerVisible" type="checkbox">
+          主管唯讀網址可看到這個分頁
+        </label>
+      </div>
+      <div class="dialog-foot">
+        <button class="ghost-btn" type="button" id="cancelCategoryBtn">取消</button>
+        <button class="primary-btn" type="submit">儲存分頁</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="syncModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <form id="syncForm" class="dialog">
+      <div class="dialog-head">
+        <h3 id="syncModalTitle">雲端設定</h3>
+        <button class="icon-btn" type="button" id="closeSyncModalBtn" title="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="field span-2">
+          <label for="syncEndpoint">Google Apps Script Web App URL</label>
+          <input id="syncEndpoint" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div class="field">
+          <label for="syncMode">模式</label>
+          <select id="syncMode">
+            <option value="admin">管理模式：可編輯並寫入 Sheet</option>
+            <option value="viewer">唯讀模式：只能讀取 Sheet</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="syncAutoLoad">開啟時自動載入</label>
+          <select id="syncAutoLoad">
+            <option value="yes">是</option>
+            <option value="no">否</option>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label for="syncSecret">管理金鑰（選填，需和 Apps Script 設定一致）</label>
+          <input id="syncSecret" type="password" placeholder="只放在管理版，不要給主管">
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="ghost-btn" type="button" id="cancelSyncBtn">取消</button>
+        <button class="primary-btn" type="submit">儲存設定</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "flow-desk-v1";
+    const CLOUD_CONFIG_KEY = "flow-desk-cloud-v1";
+    const DEFAULT_CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbz46BIFx59orVwjqQB4cWQWFfRYZwc07LfTjfD-eKDJEOyp2FQkuL2YbVIMhHkTgmBG/exec";
+    const today = new Date();
+    const iso = (offset) => {
+      const date = new Date(today);
+      date.setDate(date.getDate() + offset);
+      return date.toISOString().slice(0, 10);
+    };
+
+    const defaultState = {
+      selectedCategory: "all",
+      selectedProject: "all",
+      expandedProjects: ["p1", "p2", "p3"],
+      completedExpanded: false,
+      trashExpanded: false,
+      deletedProjects: [],
+      deletedTasks: [],
+      categories: [
+        { id: "cat-work", name: "工作", sortOrder: 0, viewerVisible: true },
+        { id: "cat-life", name: "生活", sortOrder: 1, viewerVisible: false }
+      ],
+      projects: [
+        { id: "p1", name: "日常營運", color: "#84A59D", categoryId: "cat-work", sortOrder: 0 },
+        { id: "p2", name: "產品改版", color: "#F6BD60", categoryId: "cat-work", sortOrder: 1 },
+        { id: "p3", name: "客戶導入", color: "#F28482", categoryId: "cat-work", sortOrder: 2 }
+      ],
+      tasks: [
+        { id: "t1", projectId: "p1", title: "整理本週待辦與例會追蹤", notes: "確認每項工作都有下一步與負責人。", status: "todo", priority: "high", due: iso(0), owner: "我", progress: 10, created: Date.now() - 9000000, sortOrder: 0 },
+        { id: "t2", projectId: "p2", title: "完成儀表板資訊架構", notes: "聚焦管理者每日開啟時最需要看的三個指標。", status: "doing", priority: "high", due: iso(2), owner: "設計", progress: 55, created: Date.now() - 8000000, sortOrder: 0 },
+        { id: "t3", projectId: "p3", title: "寄出導入時程表", notes: "附上資料準備清單與第一次工作坊時間。", status: "review", priority: "medium", due: iso(1), owner: "業務", progress: 80, created: Date.now() - 7000000, sortOrder: 0 },
+        { id: "t4", projectId: "p1", title: "月度報表資料校對", notes: "補齊缺漏欄位並標記異常數字。", status: "done", priority: "medium", due: iso(-1), owner: "我", progress: 100, created: Date.now() - 6000000, sortOrder: 1 },
+        { id: "t5", projectId: "p2", title: "確認開發衝刺範圍", notes: "把 nice-to-have 移到下一輪，保留核心流程。", status: "todo", priority: "low", due: iso(5), owner: "PM", progress: 0, created: Date.now() - 5000000, sortOrder: 1 }
+      ]
+    };
+
+    let state = loadState();
+    const statuses = [
+      ["todo", "待處理"],
+      ["doing", "進行中"],
+      ["review", "檢查中"],
+      ["done", "完成"]
+    ];
+    const statusLabel = Object.fromEntries(statuses);
+    const priorityLabel = { high: "高", medium: "中", low: "低" };
+    const priorityRank = { high: 0, medium: 1, low: 2 };
+
+    const el = (id) => document.getElementById(id);
+    const projectList = el("projectList");
+    const board = el("board");
+    const toast = el("toast");
+    const taskModal = el("taskModal");
+    const projectModal = el("projectModal");
+    const categoryModal = el("categoryModal");
+    const syncModal = el("syncModal");
+    let cloudSaveTimer = null;
+    let isCloudSaving = false;
+    let dragState = null;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return structuredClone(defaultState);
+      try {
+        const parsed = JSON.parse(saved);
+        if (!parsed.projects || !parsed.tasks) return structuredClone(defaultState);
+        return normalizeState(parsed);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function normalizeColor(color, index = 0) {
+      const palette = ["#84A59D", "#F6BD60", "#F5CAC3", "#F28482", "#F7EDE2"];
+      const legacyMap = {
+        "#2f7d5c": "#84A59D",
+        "#3a6f99": "#F6BD60",
+        "#b36b22": "#F28482",
+        "#8b5a9f": "#F5CAC3",
+        "#b54848": "#F28482"
+      };
+      const normalized = String(color || "").trim();
+      return legacyMap[normalized.toLowerCase()] || normalized || palette[index % palette.length];
+    }
+
+    function normalizeState(parsed) {
+      const fallbackCategory = { id: "cat-work", name: "工作", sortOrder: 0, viewerVisible: true };
+      const categories = Array.isArray(parsed.categories) && parsed.categories.length
+        ? parsed.categories.map((category, index) => ({
+          id: category.id || `cat-${index + 1}`,
+          name: category.name || `分頁 ${index + 1}`,
+          sortOrder: Number.isFinite(Number(category.sortOrder)) ? Number(category.sortOrder) : index,
+          viewerVisible: category.viewerVisible === true || category.viewerVisible === "true" || category.viewerVisible === "TRUE"
+        }))
+        : [fallbackCategory];
+      const firstCategoryId = categories[0]?.id || fallbackCategory.id;
+      const projects = (parsed.projects || []).map((project, index) => ({
+        ...project,
+        color: normalizeColor(project.color, index),
+        categoryId: project.categoryId || firstCategoryId,
+        sortOrder: Number.isFinite(Number(project.sortOrder)) ? Number(project.sortOrder) : index
+      }));
+      const taskCounters = {};
+      const tasks = (parsed.tasks || []).map((task, index) => {
+        const nextOrder = taskCounters[task.projectId] ?? 0;
+        taskCounters[task.projectId] = nextOrder + 1;
+        return {
+          ...task,
+          sortOrder: Number.isFinite(Number(task.sortOrder)) ? Number(task.sortOrder) : nextOrder,
+          created: Number(task.created || Date.now()),
+          progress: Number(task.progress || 0)
+        };
+      });
+      const categoryIds = new Set(categories.map((category) => category.id));
+      const selectedCategory = categoryIds.has(parsed.selectedCategory) ? parsed.selectedCategory : "all";
+      return {
+        ...parsed,
+        selectedCategory,
+        selectedProject: parsed.selectedProject || "all",
+        expandedProjects: Array.isArray(parsed.expandedProjects) ? parsed.expandedProjects : projects.map((project) => project.id),
+        completedExpanded: Boolean(parsed.completedExpanded),
+        trashExpanded: Boolean(parsed.trashExpanded),
+        categories,
+        projects,
+        tasks,
+        deletedProjects: Array.isArray(parsed.deletedProjects) ? parsed.deletedProjects : [],
+        deletedTasks: Array.isArray(parsed.deletedTasks) ? parsed.deletedTasks : []
+      };
+    }
+
+    function loadCloudConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || "{}");
+        const forcedMode = new URLSearchParams(location.search).get("mode");
+        return {
+          endpoint: saved.endpoint || DEFAULT_CLOUD_ENDPOINT,
+          mode: forcedMode === "viewer" ? "viewer" : saved.mode || "admin",
+          autoLoad: saved.autoLoad !== false,
+          secret: saved.secret || ""
+        };
+      } catch {
+        return { endpoint: "", mode: "admin", autoLoad: true, secret: "" };
+      }
+    }
+
+    function saveCloudConfig(config) {
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(config));
+    }
+
+    function cloudConfig() {
+      return loadCloudConfig();
+    }
+
+    function isReadOnlyMode() {
+      return cloudConfig().mode === "viewer";
+    }
+
+    function saveState(skipCloud = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!skipCloud) queueCloudSave();
+      updateSyncStatus(skipCloud ? "本機已更新" : null);
+    }
+
+    function updateSyncStatus(message = null) {
+      const config = cloudConfig();
+      const status = el("syncStatus");
+      if (!config.endpoint) {
+        status.textContent = "本機模式";
+        return;
+      }
+      if (message) {
+        status.textContent = message;
+        return;
+      }
+      status.textContent = config.mode === "viewer" ? "雲端唯讀" : "雲端管理";
+    }
+
+    function queueCloudSave() {
+      const config = cloudConfig();
+      if (!config.endpoint || config.mode === "viewer") return;
+      updateSyncStatus("等待同步");
+      window.clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = window.setTimeout(() => pushCloudState(), 900);
+    }
+
+    async function pullCloudState() {
+      const config = cloudConfig();
+      if (!config.endpoint) {
+        showToast("請先設定 Apps Script URL");
+        openSyncModal();
+        return;
+      }
+      try {
+        updateSyncStatus("載入中");
+        const url = new URL(config.endpoint);
+        url.searchParams.set("action", "load");
+        url.searchParams.set("mode", config.mode);
+        const viewerTab = new URLSearchParams(location.search).get("tab");
+        if (viewerTab) url.searchParams.set("tab", viewerTab);
+        const response = await fetch(url.toString(), { method: "GET" });
+        const payload = await response.json();
+        if (!payload.ok || !payload.state) throw new Error(payload.error || "load failed");
+        state = normalizeState(payload.state);
+        saveState(true);
+        render();
+        updateSyncStatus("已載入雲端");
+        showToast("已從雲端載入");
+      } catch (error) {
+        updateSyncStatus("載入失敗");
+        showToast("雲端載入失敗，請檢查 Apps Script URL");
+      }
+    }
+
+    async function pushCloudState() {
+      const config = cloudConfig();
+      if (!config.endpoint || config.mode === "viewer" || isCloudSaving) return;
+      try {
+        isCloudSaving = true;
+        updateSyncStatus("同步中");
+        const response = await fetch(config.endpoint, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "save",
+            secret: config.secret,
+            state,
+            savedAt: new Date().toISOString()
+          })
+        });
+        const payload = await response.json();
+        if (!payload.ok) throw new Error(payload.error || "save failed");
+        updateSyncStatus("已同步");
+      } catch (error) {
+        updateSyncStatus("同步失敗");
+        showToast("同步失敗，資料已先保存在本機");
+      } finally {
+        isCloudSaving = false;
+      }
+    }
+
+    function openSyncModal() {
+      const config = cloudConfig();
+      el("syncEndpoint").value = config.endpoint;
+      el("syncMode").value = config.mode;
+      el("syncAutoLoad").value = config.autoLoad ? "yes" : "no";
+      el("syncSecret").value = config.secret;
+      syncModal.classList.add("open");
+      el("syncEndpoint").focus();
+    }
+
+    function closeSyncModal() {
+      syncModal.classList.remove("open");
+      el("syncForm").reset();
+    }
+
+    function applyModeUi() {
+      const readOnly = isReadOnlyMode();
+      el("projectForm").style.display = readOnly ? "none" : "grid";
+      el("syncPushBtn").style.display = readOnly ? "none" : "inline-flex";
+      el("syncMode").disabled = new URLSearchParams(location.search).get("mode") === "viewer";
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function projectById(id) {
+      return state.projects.find((project) => project.id === id);
+    }
+
+    function tasksForProject(projectId, tasks = state.tasks) {
+      return tasks.filter((task) => task.projectId === projectId);
+    }
+
+    function sortedCategories() {
+      return [...state.categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    }
+
+    function sortedProjects(projects = state.projects) {
+      return [...projects].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    }
+
+    function sortedTasks(tasks = state.tasks) {
+      return [...tasks].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || (a.created || 0) - (b.created || 0));
+    }
+
+    function categoryById(id) {
+      return state.categories.find((category) => category.id === id);
+    }
+
+    function allowedCategoryIds() {
+      if (!isReadOnlyMode()) return new Set(state.categories.map((category) => category.id));
+      const params = new URLSearchParams(location.search);
+      const requested = params.get("tab");
+      const visible = state.categories.filter((category) => category.viewerVisible);
+      const allowed = requested
+        ? state.categories.filter((category) => category.id === requested && category.viewerVisible)
+        : visible.slice(0, 1);
+      return new Set(allowed.map((category) => category.id));
+    }
+
+    function categoryVisible(project) {
+      if (!allowedCategoryIds().has(project.categoryId)) return false;
+      return state.selectedCategory === "all" || project.categoryId === state.selectedCategory;
+    }
+
+    function visibleBaseProjects() {
+      const allowed = allowedCategoryIds();
+      if (state.selectedCategory !== "all" && !allowed.has(state.selectedCategory)) {
+        state.selectedCategory = [...allowed][0] || "all";
+      }
+      const projects = sortedProjects(state.projects).filter(categoryVisible);
+      if (state.selectedProject !== "all" && !projects.some((project) => project.id === state.selectedProject)) {
+        state.selectedProject = "all";
+      }
+      return projects;
+    }
+
+    function projectStats(projectId, tasks = state.tasks) {
+      const projectTasks = tasksForProject(projectId, tasks);
+      const done = projectTasks.filter((task) => task.status === "done").length;
+      const overdue = projectTasks.filter(isOverdue).length;
+      const total = projectTasks.length;
+      return {
+        total,
+        done,
+        overdue,
+        percent: total ? Math.round((done / total) * 100) : 0,
+        complete: total > 0 && done === total
+      };
+    }
+
+    function currentTasks() {
+      const query = el("searchInput").value.trim().toLowerCase();
+      const priority = el("priorityFilter").value;
+      const owner = el("ownerFilter").value;
+      const sort = el("sortSelect").value;
+      const visibleProjectIds = new Set(visibleBaseProjects().map((project) => project.id));
+      let tasks = state.tasks.filter((task) => visibleProjectIds.has(task.projectId));
+      tasks = tasks.filter((task) => state.selectedProject === "all" || task.projectId === state.selectedProject);
+
+      if (query) {
+        tasks = tasks.filter((task) => {
+          const project = projectById(task.projectId);
+          const haystack = [task.title, task.notes, task.owner, project?.name].join(" ").toLowerCase();
+          return haystack.includes(query);
+        });
+      }
+
+      if (priority !== "all") tasks = tasks.filter((task) => task.priority === priority);
+      if (owner !== "all") tasks = tasks.filter((task) => task.owner === owner);
+
+      tasks.sort((a, b) => {
+        const projectDiff = (projectById(a.projectId)?.sortOrder || 0) - (projectById(b.projectId)?.sortOrder || 0);
+        if (sort === "custom") return projectDiff || (a.sortOrder || 0) - (b.sortOrder || 0);
+        if (sort === "priority") return priorityRank[a.priority] - priorityRank[b.priority] || dueValue(a) - dueValue(b);
+        if (sort === "created") return b.created - a.created;
+        return dueValue(a) - dueValue(b);
+      });
+
+      return tasks;
+    }
+
+    function dueValue(task) {
+      return task.due ? new Date(task.due).getTime() : Number.MAX_SAFE_INTEGER;
+    }
+
+    function isOverdue(task) {
+      if (!task.due || task.status === "done") return false;
+      const due = new Date(`${task.due}T23:59:59`);
+      return due < new Date();
+    }
+
+    function visibleProjects(tasks) {
+      return visibleBaseProjects()
+        .filter((project) => state.selectedProject === "all" || project.id === state.selectedProject)
+        .filter((project) => {
+          const query = el("searchInput").value.trim().toLowerCase();
+          if (!query) return true;
+          return project.name.toLowerCase().includes(query) || tasksForProject(project.id, tasks).length > 0;
+        });
+    }
+
+    function renderProjects() {
+      const projects = visibleBaseProjects();
+      const visibleProjectIds = new Set(projects.map((project) => project.id));
+      const allCount = state.tasks.filter((task) => visibleProjectIds.has(task.projectId)).length;
+      const buttons = [
+        `<button class="project-button ${state.selectedProject === "all" ? "active" : ""}" data-project="all">
+          <span class="project-dot" style="background:#1e2624"></span>
+          <span class="project-title">全部專案</span>
+          <span class="project-count">${allCount}</span>
+        </button>`
+      ];
+
+      for (const project of projects) {
+        const stats = projectStats(project.id);
+        buttons.push(`<button class="project-button ${state.selectedProject === project.id ? "active" : ""}" data-project="${project.id}">
+          <span class="project-dot" style="background:${project.color}"></span>
+          <span class="project-title">${escapeHtml(project.name)}</span>
+          <span class="project-count">${stats.done}/${stats.total}</span>
+        </button>`);
+      }
+
+      projectList.innerHTML = buttons.join("");
+      projectList.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedProject = button.dataset.project;
+          saveState();
+          render();
+        });
+      });
+    }
+
+    function renderCategories() {
+      const tabs = el("categoryTabs");
+      const allowed = allowedCategoryIds();
+      const categories = sortedCategories().filter((category) => allowed.has(category.id));
+      if (state.selectedCategory !== "all" && !categories.some((category) => category.id === state.selectedCategory)) {
+        state.selectedCategory = categories[0]?.id || "all";
+      }
+      const canEdit = !isReadOnlyMode();
+      const allTab = canEdit ? `<button class="category-tab ${state.selectedCategory === "all" ? "active" : ""}" type="button" data-category="all">全部</button>` : "";
+      const categoryTabs = categories.map((category) => `<button class="category-tab ${state.selectedCategory === category.id ? "active" : ""}" type="button" data-category="${category.id}">${escapeHtml(category.name)}</button>`).join("");
+      const selectedCategory = categoryById(state.selectedCategory);
+      const actions = canEdit ? `<div class="category-actions">
+        ${selectedCategory ? `<button class="ghost-btn" type="button" data-action="editCategory">編輯分頁</button><button class="ghost-btn" type="button" data-action="deleteCategory">刪除分頁</button>` : ""}
+        <button class="ghost-btn" type="button" data-action="addCategory">＋ 新增分頁</button>
+      </div>` : "";
+      tabs.innerHTML = allTab + categoryTabs + actions;
+      tabs.querySelectorAll("[data-category]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedCategory = button.dataset.category;
+          state.selectedProject = "all";
+          saveState();
+          render();
+        });
+      });
+      const addButton = tabs.querySelector("[data-action='addCategory']");
+      if (addButton) addButton.addEventListener("click", () => openCategoryModal());
+      const editButton = tabs.querySelector("[data-action='editCategory']");
+      if (editButton) editButton.addEventListener("click", () => openCategoryModal(selectedCategory));
+      const deleteButton = tabs.querySelector("[data-action='deleteCategory']");
+      if (deleteButton) deleteButton.addEventListener("click", () => deleteCategory(state.selectedCategory));
+    }
+
+    function renderSelectors() {
+      const selectedOwner = el("ownerFilter").value;
+      const projectOptions = sortedProjects(visibleBaseProjects()).map((project) => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join("");
+      el("taskProject").innerHTML = projectOptions;
+      el("projectCategory").innerHTML = sortedCategories().map((category) => `<option value="${category.id}">${escapeHtml(category.name)}</option>`).join("");
+      el("editProjectCategory").innerHTML = sortedCategories().map((category) => `<option value="${category.id}">${escapeHtml(category.name)}</option>`).join("");
+      if (state.selectedCategory !== "all" && categoryById(state.selectedCategory)) {
+        el("projectCategory").value = state.selectedCategory;
+      }
+
+      const owners = [...new Set(state.tasks.map((task) => task.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+      el("ownerFilter").innerHTML = `<option value="all">全部負責人</option>${owners.map((owner) => `<option value="${escapeAttr(owner)}">${escapeHtml(owner)}</option>`).join("")}`;
+      if (owners.includes(selectedOwner)) el("ownerFilter").value = selectedOwner;
+    }
+
+    function renderHeader(tasks, projects) {
+      const selected = state.selectedProject === "all" ? null : projectById(state.selectedProject);
+      const selectedCategory = state.selectedCategory === "all" ? null : categoryById(state.selectedCategory);
+      el("viewTitle").textContent = selected ? selected.name : selectedCategory ? selectedCategory.name : "全部專案";
+      el("viewSubtitle").textContent = selected
+        ? `目前顯示 ${tasks.length} 項符合條件的任務，專案進度由完成任務比例計算。`
+        : `目前顯示 ${projects.length} 個符合條件的專案，完成專案會收進下方完成區。`;
+    }
+
+    function renderStats(tasks, projects) {
+      const activeProjects = projects.filter((project) => {
+        const stats = projectStats(project.id);
+        return stats.total === 0 || !stats.complete;
+      }).length;
+      const completedProjects = projects.length - activeProjects;
+      el("statTotal").textContent = projects.length;
+      el("statActive").textContent = activeProjects;
+      el("statDone").textContent = completedProjects;
+      el("statOverdue").textContent = tasks.filter(isOverdue).length;
+    }
+
+    function renderBoard(tasks, projects) {
+      const activeProjects = sortedProjects(projects.filter((project) => !projectStats(project.id).complete));
+      const completedProjects = sortedProjects(projects.filter((project) => projectStats(project.id).complete));
+      const activeHtml = activeProjects.length
+        ? activeProjects.map((project) => renderProjectCard(project, tasks)).join("")
+        : `<div class="empty">沒有符合條件的進行中專案</div>`;
+      const completedHtml = renderCompletedSection(completedProjects, tasks);
+      const trashHtml = renderTrashSection();
+      board.innerHTML = activeHtml + completedHtml + trashHtml;
+      bindBoardEvents();
+    }
+
+    function renderCompletedSection(projects, tasks) {
+      const open = state.completedExpanded;
+      return `<section class="completed-shell ${open ? "open" : ""}">
+        <button class="completed-head" type="button" data-action="toggleCompleted">
+          <span class="chevron" aria-hidden="true">⌄</span>
+          <h3>完成專案</h3>
+          <span class="badge">${projects.length}</span>
+        </button>
+        <div class="completed-body">
+          ${projects.length ? projects.map((project) => renderProjectCard(project, tasks, true)).join("") : `<div class="empty">目前沒有已完成專案</div>`}
+        </div>
+      </section>`;
+    }
+
+    function renderProjectCard(project, filteredTasks, isComplete = false) {
+      const allStats = projectStats(project.id);
+      const filteredProjectTasks = tasksForProject(project.id, filteredTasks);
+      const open = state.expandedProjects.includes(project.id);
+      const visibleTaskText = filteredProjectTasks.length === allStats.total ? "" : ` · 顯示 ${filteredProjectTasks.length}`;
+      const canEdit = !isReadOnlyMode();
+      return `<section class="project-card ${open ? "open" : ""} ${isComplete ? "complete" : ""}" data-project-card="${project.id}" draggable="${canEdit}">
+        <button class="project-head" type="button" data-action="toggleProject" data-project="${project.id}">
+          <span class="chevron" aria-hidden="true">⌄</span>
+          <div class="project-name-row">
+            <span class="project-dot" style="background:${project.color}"></span>
+            <h3>${escapeHtml(project.name)}</h3>
+          </div>
+          <div class="project-summary">
+            <span class="progress-wrap">
+              <span class="progress-track"><span class="progress-fill" style="width:${allStats.percent}%"></span></span>
+              <span class="badge">${allStats.percent}%</span>
+            </span>
+            <span class="badge">${allStats.done}/${allStats.total} 完成${visibleTaskText}</span>
+            <span class="badge ${allStats.overdue ? "overdue" : ""}">${allStats.overdue} 逾期</span>
+          </div>
+        </button>
+        <div class="project-body">
+          ${filteredProjectTasks.length ? `<div class="task-list" data-task-list="${project.id}">${filteredProjectTasks.map(renderTask).join("")}</div>` : `<div class="empty">沒有符合條件的任務</div>`}
+          ${canEdit ? `<div class="add-task-row">
+            <div class="project-tools">
+              <button class="ghost-btn" type="button" data-action="editProject" data-project="${project.id}">編輯專案</button>
+              <button class="ghost-btn" type="button" data-action="deleteProject" data-project="${project.id}">刪除專案</button>
+            </div>
+            <button class="ghost-btn" type="button" data-action="addTask" data-project="${project.id}">＋ 新增任務</button>
+          </div>` : ""}
+        </div>
+      </section>`;
+    }
+
+    function renderTrashSection() {
+      const projects = state.deletedProjects || [];
+      const tasks = state.deletedTasks || [];
+      const total = projects.length + tasks.length;
+      const open = state.trashExpanded;
+      const items = [
+        ...projects.map((item) => renderTrashItem("project", item)),
+        ...tasks.map((item) => renderTrashItem("task", item))
+      ].join("");
+      return `<section class="trash-shell ${open ? "open" : ""}">
+        <button class="trash-head" type="button" data-action="toggleTrash">
+          <span class="chevron" aria-hidden="true">⌄</span>
+          <h3>刪除緩存</h3>
+          <span class="badge">${total}</span>
+        </button>
+        <div class="trash-body">
+          ${total ? `<div class="trash-list">${items}</div>` : `<div class="empty">目前沒有刪除項目</div>`}
+        </div>
+      </section>`;
+    }
+
+    function renderTrashItem(type, item) {
+      const isProject = type === "project";
+      const title = isProject ? item.project.name : item.task.title;
+      const detail = isProject
+        ? `專案 · ${item.tasks.length} 個任務`
+        : `任務 · ${projectById(item.task.projectId)?.name || "原專案已刪除"}`;
+      const actions = isReadOnlyMode() ? "" : `<div class="trash-actions">
+          <button class="mini-btn" type="button" data-action="restoreTrash" data-type="${type}" data-id="${item.id}">還原</button>
+          <button class="mini-btn danger" type="button" data-action="purgeTrash" data-type="${type}" data-id="${item.id}">永久刪除</button>
+        </div>`;
+      return `<article class="trash-item">
+        <div class="trash-main">
+          <h4>${escapeHtml(title)}</h4>
+          <p>${escapeHtml(detail)}</p>
+        </div>
+        ${actions}
+      </article>`;
+    }
+
+    function renderTask(task) {
+      const overdue = isOverdue(task);
+      const canEdit = !isReadOnlyMode();
+      return `<article class="task priority-${task.priority}" data-task-id="${task.id}" data-task-project="${task.projectId}" draggable="${canEdit}">
+        <div class="task-main">
+          <h4>${escapeHtml(task.title)}</h4>
+          ${task.notes ? `<p>${escapeHtml(task.notes)}</p>` : ""}
+        </div>
+        <select data-action="status" data-id="${task.id}" aria-label="任務狀態" ${canEdit ? "" : "disabled"}>
+          ${statuses.map(([value, label]) => `<option value="${value}" ${task.status === value ? "selected" : ""}>${label}</option>`).join("")}
+        </select>
+        <span class="pill">${priorityLabel[task.priority]}優先</span>
+        <span class="pill ${overdue ? "overdue" : ""}">${task.due || "無期限"}</span>
+        <span class="pill">${escapeHtml(task.owner || "未指派")}</span>
+        ${canEdit ? `<div class="task-actions">
+          <button class="icon-btn" data-action="edit" data-id="${task.id}" title="編輯" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="mini-btn danger" data-action="delete" data-id="${task.id}" type="button">刪除</button>
+        </div>` : ""}
+      </article>`;
+    }
+
+    function bindBoardEvents() {
+      board.querySelectorAll("[data-action='toggleProject']").forEach((button) => {
+        button.addEventListener("click", () => toggleProject(button.dataset.project));
+      });
+
+      const completedButton = board.querySelector("[data-action='toggleCompleted']");
+      if (completedButton) {
+        completedButton.addEventListener("click", () => {
+          state.completedExpanded = !state.completedExpanded;
+          saveState();
+          render();
+        });
+      }
+
+      board.querySelectorAll("[data-action='addTask']").forEach((button) => {
+        button.addEventListener("click", () => openTaskModal(null, button.dataset.project));
+      });
+
+      board.querySelectorAll("[data-action='editProject']").forEach((button) => {
+        button.addEventListener("click", () => {
+          const project = projectById(button.dataset.project);
+          if (project) openProjectModal(project);
+        });
+      });
+
+      board.querySelectorAll("[data-action='deleteProject']").forEach((button) => {
+        button.addEventListener("click", () => deleteProject(button.dataset.project));
+      });
+
+      board.querySelectorAll("[data-action='edit']").forEach((button) => {
+        button.addEventListener("click", () => {
+          const task = state.tasks.find((item) => item.id === button.dataset.id);
+          if (task) openTaskModal(task);
+        });
+      });
+
+      board.querySelectorAll("[data-action='delete']").forEach((button) => {
+        button.addEventListener("click", () => deleteTask(button.dataset.id));
+      });
+
+      board.querySelectorAll("[data-action='status']").forEach((select) => {
+        select.addEventListener("change", () => updateTaskStatus(select.dataset.id, select.value));
+      });
+
+      const trashButton = board.querySelector("[data-action='toggleTrash']");
+      if (trashButton) {
+        trashButton.addEventListener("click", () => {
+          state.trashExpanded = !state.trashExpanded;
+          saveState();
+          render();
+        });
+      }
+
+      board.querySelectorAll("[data-action='restoreTrash']").forEach((button) => {
+        button.addEventListener("click", () => restoreTrash(button.dataset.type, button.dataset.id));
+      });
+
+      board.querySelectorAll("[data-action='purgeTrash']").forEach((button) => {
+        button.addEventListener("click", () => purgeTrash(button.dataset.type, button.dataset.id));
+      });
+
+      if (!isReadOnlyMode()) bindDragEvents();
+    }
+
+    function bindDragEvents() {
+      board.querySelectorAll("[data-project-card]").forEach((card) => {
+        card.addEventListener("dragstart", (event) => {
+          if (event.target.closest(".task, select, button, input, textarea")) {
+            event.preventDefault();
+            return;
+          }
+          dragState = { type: "project", id: card.dataset.projectCard };
+          card.classList.add("dragging");
+          event.dataTransfer.effectAllowed = "move";
+        });
+        card.addEventListener("dragover", (event) => {
+          if (!dragState || dragState.type !== "project") return;
+          event.preventDefault();
+          const dragging = board.querySelector(".project-card.dragging");
+          if (!dragging || dragging === card) return;
+          const box = card.getBoundingClientRect();
+          const after = event.clientY > box.top + box.height / 2;
+          card.parentNode.insertBefore(dragging, after ? card.nextSibling : card);
+        });
+        card.addEventListener("dragend", () => finishProjectDrag());
+      });
+
+      board.querySelectorAll("[data-task-id]").forEach((task) => {
+        task.addEventListener("dragstart", (event) => {
+          if (event.target.closest("select, button, input, textarea")) {
+            event.preventDefault();
+            return;
+          }
+          dragState = { type: "task", id: task.dataset.taskId, projectId: task.dataset.taskProject };
+          task.classList.add("dragging");
+          event.dataTransfer.effectAllowed = "move";
+        });
+        task.addEventListener("dragover", (event) => {
+          if (!dragState || dragState.type !== "task" || dragState.projectId !== task.dataset.taskProject) return;
+          event.preventDefault();
+          const list = task.closest("[data-task-list]");
+          const dragging = list?.querySelector(".task.dragging");
+          if (!dragging || dragging === task) return;
+          const box = task.getBoundingClientRect();
+          const after = event.clientY > box.top + box.height / 2;
+          list.insertBefore(dragging, after ? task.nextSibling : task);
+        });
+        task.addEventListener("dragend", () => finishTaskDrag(task.dataset.taskProject));
+      });
+    }
+
+    function finishProjectDrag() {
+      if (!dragState || dragState.type !== "project") return;
+      board.querySelectorAll(".project-card.dragging").forEach((card) => card.classList.remove("dragging"));
+      const orderedIds = [...board.querySelectorAll("[data-project-card]")].map((card) => card.dataset.projectCard);
+      orderedIds.forEach((id, index) => {
+        const project = projectById(id);
+        if (project) project.sortOrder = index;
+      });
+      dragState = null;
+      el("sortSelect").value = "custom";
+      saveState();
+      render();
+    }
+
+    function finishTaskDrag(projectId) {
+      if (!dragState || dragState.type !== "task") return;
+      board.querySelectorAll(".task.dragging").forEach((task) => task.classList.remove("dragging"));
+      const list = board.querySelector(`[data-task-list="${CSS.escape(projectId)}"]`);
+      if (list) {
+        [...list.querySelectorAll("[data-task-id]")].forEach((item, index) => {
+          const task = state.tasks.find((entry) => entry.id === item.dataset.taskId);
+          if (task) task.sortOrder = index;
+        });
+      }
+      dragState = null;
+      el("sortSelect").value = "custom";
+      saveState();
+      render();
+    }
+
+    function toggleProject(projectId) {
+      if (state.expandedProjects.includes(projectId)) {
+        state.expandedProjects = state.expandedProjects.filter((id) => id !== projectId);
+      } else {
+        state.expandedProjects.push(projectId);
+      }
+      saveState();
+      render();
+    }
+
+    function updateTaskStatus(id, status) {
+      if (isReadOnlyMode()) return;
+      const task = state.tasks.find((item) => item.id === id);
+      if (!task) return;
+      task.status = status;
+      if (status === "done") task.progress = 100;
+      saveState();
+      render();
+    }
+
+    function deleteTask(id) {
+      if (isReadOnlyMode()) return;
+      const task = state.tasks.find((item) => item.id === id);
+      if (!task) return;
+      state.deletedTasks.unshift({ id: crypto.randomUUID(), task, deletedAt: Date.now() });
+      state.tasks = state.tasks.filter((item) => item.id !== id);
+      state.trashExpanded = true;
+      saveState();
+      render();
+      showToast("任務已移到刪除緩存");
+    }
+
+    function deleteProject(id) {
+      if (isReadOnlyMode()) return;
+      const project = projectById(id);
+      if (!project) return;
+      const tasks = tasksForProject(id);
+      state.deletedProjects.unshift({ id: crypto.randomUUID(), project, tasks, deletedAt: Date.now() });
+      state.projects = state.projects.filter((item) => item.id !== id);
+      state.tasks = state.tasks.filter((task) => task.projectId !== id);
+      state.expandedProjects = state.expandedProjects.filter((projectId) => projectId !== id);
+      if (state.selectedProject === id) state.selectedProject = "all";
+      state.trashExpanded = true;
+      saveState();
+      render();
+      showToast("專案已移到刪除緩存");
+    }
+
+    function restoreTrash(type, id) {
+      if (isReadOnlyMode()) return;
+      if (type === "project") {
+        const item = state.deletedProjects.find((entry) => entry.id === id);
+        if (!item) return;
+        item.project.categoryId = item.project.categoryId || state.categories[0]?.id;
+        item.project.sortOrder = item.project.sortOrder ?? Math.max(-1, ...state.projects.map((project) => project.sortOrder || 0)) + 1;
+        state.projects.push(item.project);
+        state.tasks.push(...item.tasks);
+        state.expandedProjects.push(item.project.id);
+        state.deletedProjects = state.deletedProjects.filter((entry) => entry.id !== id);
+        state.selectedProject = item.project.id;
+        showToast("專案已還原");
+      } else {
+        const item = state.deletedTasks.find((entry) => entry.id === id);
+        if (!item) return;
+        if (!projectById(item.task.projectId)) {
+          showToast("原專案不存在，請先還原專案");
+          return;
+        }
+        state.tasks.unshift(item.task);
+        state.deletedTasks = state.deletedTasks.filter((entry) => entry.id !== id);
+        showToast("任務已還原");
+      }
+      saveState();
+      render();
+    }
+
+    function purgeTrash(type, id) {
+      if (isReadOnlyMode()) return;
+      if (!confirm("要永久刪除這個項目嗎？這個動作無法還原。")) return;
+      if (type === "project") {
+        state.deletedProjects = state.deletedProjects.filter((entry) => entry.id !== id);
+      } else {
+        state.deletedTasks = state.deletedTasks.filter((entry) => entry.id !== id);
+      }
+      saveState();
+      render();
+      showToast("已永久刪除");
+    }
+
+    function render() {
+      renderSelectors();
+      renderCategories();
+      renderProjects();
+      const tasks = currentTasks();
+      const projects = visibleProjects(tasks);
+      renderHeader(tasks, projects);
+      renderStats(tasks, projects);
+      renderBoard(tasks, projects);
+      applyModeUi();
+      updateSyncStatus();
+    }
+
+    function openTaskModal(task = null, projectId = null) {
+      if (isReadOnlyMode()) return;
+      el("modalTitle").textContent = task ? "編輯任務" : "新增任務";
+      el("taskId").value = task?.id || "";
+      el("taskTitle").value = task?.title || "";
+      const fallbackProject = visibleBaseProjects()[0]?.id || state.projects[0]?.id;
+      el("taskProject").value = task?.projectId || projectId || (state.selectedProject === "all" ? fallbackProject : state.selectedProject);
+      el("taskStatus").value = task?.status || "todo";
+      el("taskPriority").value = task?.priority || "medium";
+      el("taskDue").value = task?.due || "";
+      el("taskOwner").value = task?.owner || "我";
+      el("taskNotes").value = task?.notes || "";
+      taskModal.classList.add("open");
+      el("taskTitle").focus();
+    }
+
+    function closeTaskModal() {
+      taskModal.classList.remove("open");
+      el("taskForm").reset();
+    }
+
+    function openProjectModal(project) {
+      if (isReadOnlyMode()) return;
+      el("editProjectId").value = project.id;
+      el("editProjectName").value = project.name;
+      el("editProjectCategory").value = project.categoryId || state.categories[0]?.id;
+      el("editProjectColor").value = project.color;
+      projectModal.classList.add("open");
+      el("editProjectName").focus();
+    }
+
+    function closeProjectModal() {
+      projectModal.classList.remove("open");
+      el("editProjectForm").reset();
+    }
+
+    function openCategoryModal(category = null) {
+      if (isReadOnlyMode()) return;
+      el("categoryModalTitle").textContent = category ? "編輯分頁" : "新增分頁";
+      el("categoryId").value = category?.id || "";
+      el("categoryName").value = category?.name || "";
+      el("categoryViewerVisible").checked = Boolean(category?.viewerVisible);
+      categoryModal.classList.add("open");
+      el("categoryName").focus();
+    }
+
+    function closeCategoryModal() {
+      categoryModal.classList.remove("open");
+      el("categoryForm").reset();
+    }
+
+    function deleteCategory(id) {
+      if (isReadOnlyMode()) return;
+      const category = categoryById(id);
+      if (!category) return;
+      const projectCount = state.projects.filter((project) => project.categoryId === id).length;
+      if (projectCount > 0) {
+        showToast("這個分頁還有專案，請先移到其他分頁");
+        return;
+      }
+      if (!confirm(`要刪除「${category.name}」分頁嗎？`)) return;
+      state.categories = state.categories.filter((item) => item.id !== id);
+      state.selectedCategory = "all";
+      saveState();
+      render();
+      showToast("分頁已刪除");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, "&#096;");
+    }
+
+    el("projectForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (isReadOnlyMode()) return;
+      const name = el("projectName").value.trim();
+      if (!name) return;
+      const categoryId = el("projectCategory").value || state.categories[0]?.id;
+      const nextOrder = Math.max(-1, ...state.projects.filter((project) => project.categoryId === categoryId).map((project) => project.sortOrder || 0)) + 1;
+      const project = { id: crypto.randomUUID(), name, color: el("projectColor").value, categoryId, sortOrder: nextOrder };
+      state.projects.push(project);
+      state.selectedProject = project.id;
+      state.selectedCategory = categoryId;
+      state.expandedProjects.push(project.id);
+      el("projectForm").reset();
+      saveState();
+      render();
+      showToast("專案已新增");
+    });
+
+    el("taskForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (isReadOnlyMode()) return;
+      const id = el("taskId").value;
+      const existing = id ? state.tasks.find((taskItem) => taskItem.id === id) : null;
+      const selectedProjectId = el("taskProject").value;
+      const task = {
+        ...existing,
+        id: id || crypto.randomUUID(),
+        projectId: selectedProjectId,
+        title: el("taskTitle").value.trim(),
+        notes: el("taskNotes").value.trim(),
+        status: el("taskStatus").value,
+        priority: el("taskPriority").value,
+        due: el("taskDue").value,
+        owner: el("taskOwner").value.trim() || "未指派",
+        created: existing?.created || Date.now(),
+        sortOrder: existing?.sortOrder ?? Math.max(-1, ...state.tasks.filter((taskItem) => taskItem.projectId === selectedProjectId).map((taskItem) => taskItem.sortOrder || 0)) + 1
+      };
+
+      if (task.status === "done") task.progress = 100;
+      if (!state.expandedProjects.includes(task.projectId)) state.expandedProjects.push(task.projectId);
+
+      if (id) {
+        state.tasks = state.tasks.map((taskItem) => taskItem.id === id ? task : taskItem);
+      } else {
+        state.tasks.unshift(task);
+      }
+
+      saveState();
+      closeTaskModal();
+      render();
+      showToast("任務已儲存");
+    });
+
+    el("editProjectForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (isReadOnlyMode()) return;
+      const id = el("editProjectId").value;
+      const project = projectById(id);
+      if (!project) return;
+      const name = el("editProjectName").value.trim();
+      if (!name) return;
+      project.name = name;
+      project.categoryId = el("editProjectCategory").value;
+      project.color = el("editProjectColor").value;
+      saveState();
+      closeProjectModal();
+      render();
+      showToast("專案已更新");
+    });
+
+    el("categoryForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (isReadOnlyMode()) return;
+      const id = el("categoryId").value;
+      const name = el("categoryName").value.trim();
+      if (!name) return;
+      const existing = id ? categoryById(id) : null;
+      if (existing) {
+        existing.name = name;
+        existing.viewerVisible = el("categoryViewerVisible").checked;
+      } else {
+        const category = {
+          id: crypto.randomUUID(),
+          name,
+          sortOrder: Math.max(-1, ...state.categories.map((item) => item.sortOrder || 0)) + 1,
+          viewerVisible: el("categoryViewerVisible").checked
+        };
+        state.categories.push(category);
+        state.selectedCategory = category.id;
+        state.selectedProject = "all";
+      }
+      saveState();
+      closeCategoryModal();
+      render();
+      showToast("分頁已儲存");
+    });
+
+    el("closeModalBtn").addEventListener("click", closeTaskModal);
+    el("cancelTaskBtn").addEventListener("click", closeTaskModal);
+    taskModal.addEventListener("click", (event) => {
+      if (event.target === taskModal) closeTaskModal();
+    });
+    el("closeProjectModalBtn").addEventListener("click", closeProjectModal);
+    el("cancelProjectBtn").addEventListener("click", closeProjectModal);
+    projectModal.addEventListener("click", (event) => {
+      if (event.target === projectModal) closeProjectModal();
+    });
+    el("closeCategoryModalBtn").addEventListener("click", closeCategoryModal);
+    el("cancelCategoryBtn").addEventListener("click", closeCategoryModal);
+    categoryModal.addEventListener("click", (event) => {
+      if (event.target === categoryModal) closeCategoryModal();
+    });
+
+    el("syncSettingsBtn").addEventListener("click", openSyncModal);
+    el("syncPullBtn").addEventListener("click", pullCloudState);
+    el("syncPushBtn").addEventListener("click", pushCloudState);
+    el("closeSyncModalBtn").addEventListener("click", closeSyncModal);
+    el("cancelSyncBtn").addEventListener("click", closeSyncModal);
+    syncModal.addEventListener("click", (event) => {
+      if (event.target === syncModal) closeSyncModal();
+    });
+    el("syncForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveCloudConfig({
+        endpoint: el("syncEndpoint").value.trim(),
+        mode: el("syncMode").value,
+        autoLoad: el("syncAutoLoad").value === "yes",
+        secret: el("syncSecret").value
+      });
+      closeSyncModal();
+      render();
+      showToast("雲端設定已儲存");
+    });
+
+    ["searchInput", "priorityFilter", "ownerFilter", "sortSelect"].forEach((id) => {
+      el(id).addEventListener("input", render);
+      el(id).addEventListener("change", render);
+    });
+
+    el("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `flow-desk-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("資料已匯出");
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeTaskModal();
+        closeProjectModal();
+        closeCategoryModal();
+        closeSyncModal();
+      }
+    });
+
+    render();
+    if (cloudConfig().endpoint && cloudConfig().autoLoad) {
+      pullCloudState();
+    }
+  </script>
+</body>
+</html>
