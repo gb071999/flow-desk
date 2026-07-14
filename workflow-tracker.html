@@ -1315,6 +1315,7 @@
     }
 
     function saveState(skipCloud = false) {
+      normalizeSortOrders();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (!skipCloud) queueCloudSave();
       updateSyncStatus(skipCloud ? "本機已更新" : null);
@@ -1381,7 +1382,7 @@
           body: JSON.stringify({
             action: "save",
             secret: config.secret,
-            state,
+            state: orderedStateForCloud(),
             savedAt: new Date().toISOString()
           })
         });
@@ -1454,6 +1455,31 @@
     function orderValue(value) {
       const number = Number(value);
       return Number.isFinite(number) ? number : Number.MAX_SAFE_INTEGER;
+    }
+
+    function normalizeSortOrders() {
+      sortedCategories().forEach((category, index) => {
+        category.sortOrder = index + 1;
+      });
+      sortedProjects().forEach((project, index) => {
+        project.sortOrder = index + 1;
+      });
+      for (const project of state.projects) {
+        sortedTasks(tasksForProject(project.id)).forEach((task, index) => {
+          task.sortOrder = index + 1;
+        });
+      }
+    }
+
+    function orderedStateForCloud() {
+      normalizeSortOrders();
+      const projects = sortedProjects();
+      return {
+        ...state,
+        categories: sortedCategories(),
+        projects,
+        tasks: projects.flatMap((project) => sortedTasks(tasksForProject(project.id)))
+      };
     }
 
     function categoryById(id) {
@@ -1970,7 +1996,7 @@
       const orderedIds = [...board.querySelectorAll("[data-project-card]")].map((card) => card.dataset.projectCard);
       orderedIds.forEach((id, index) => {
         const project = projectById(id);
-        if (project) project.sortOrder = index;
+        if (project) project.sortOrder = index + 1;
       });
       dragState = null;
       el("sortSelect").value = "custom";
@@ -1985,7 +2011,7 @@
       if (list) {
         [...list.querySelectorAll("[data-task-id]")].forEach((item, index) => {
           const task = state.tasks.find((entry) => entry.id === item.dataset.taskId);
-          if (task) task.sortOrder = index;
+          if (task) task.sortOrder = index + 1;
         });
       }
       dragState = null;
@@ -2003,10 +2029,11 @@
       const targetIndex = direction === "up" ? index - 1 : index + 1;
       if (index < 0 || targetIndex < 0 || targetIndex >= projectTasks.length) return;
       const target = projectTasks[targetIndex];
-      const currentOrder = orderValue(task.sortOrder);
-      const targetOrder = orderValue(target.sortOrder);
-      task.sortOrder = targetOrder;
-      target.sortOrder = currentOrder;
+      const nextOrder = [...projectTasks];
+      [nextOrder[index], nextOrder[targetIndex]] = [nextOrder[targetIndex], nextOrder[index]];
+      nextOrder.forEach((entry, orderIndex) => {
+        entry.sortOrder = orderIndex + 1;
+      });
       el("sortSelect").value = "custom";
       saveState();
       render();
