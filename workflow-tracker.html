@@ -1158,6 +1158,7 @@
   <script>
     const STORAGE_KEY = "flow-desk-v1";
     const CLOUD_CONFIG_KEY = "flow-desk-cloud-v1";
+    const CLOUD_SCHEMA_VERSION = 2;
     const DEFAULT_CLOUD_ENDPOINT = "https://script.google.com/macros/s/AKfycbz46BIFx59orVwjqQB4cWQWFfRYZwc07LfTjfD-eKDJEOyp2FQkuL2YbVIMhHkTgmBG/exec";
     const today = new Date();
     const iso = (offset) => {
@@ -1167,6 +1168,7 @@
     };
 
     const defaultState = {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
       selectedCategory: "all",
       selectedProject: "all",
       expandedProjects: ["p1", "p2", "p3"],
@@ -1273,6 +1275,7 @@
       const selectedCategory = categoryIds.has(parsed.selectedCategory) ? parsed.selectedCategory : "all";
       return {
         ...parsed,
+        schemaVersion: Number(parsed.schemaVersion || CLOUD_SCHEMA_VERSION),
         selectedCategory,
         selectedProject: parsed.selectedProject || "all",
         expandedProjects: Array.isArray(parsed.expandedProjects) ? parsed.expandedProjects : projects.map((project) => project.id),
@@ -1343,7 +1346,25 @@
       cloudSaveTimer = window.setTimeout(() => pushCloudState(), 900);
     }
 
-    async function pullCloudState() {
+    function isCompatibleCloudState(cloudState) {
+      if (!cloudState || typeof cloudState !== "object") return false;
+      if (!Array.isArray(cloudState.categories) || cloudState.categories.length === 0) return false;
+      if (!Array.isArray(cloudState.projects) || !Array.isArray(cloudState.tasks)) return false;
+      const projectsReady = cloudState.projects.every((project) =>
+        project.categoryId && Number.isFinite(Number(project.sortOrder))
+      );
+      const tasksReady = cloudState.tasks.every((task) => Number.isFinite(Number(task.sortOrder)));
+      return projectsReady && tasksReady;
+    }
+
+    function wouldLoseLocalCategories(cloudState) {
+      if (!localStorage.getItem(STORAGE_KEY) || !Array.isArray(cloudState.categories)) return false;
+      const cloudCategoryIds = new Set(cloudState.categories.map((category) => category.id));
+      return state.categories.some((category) => category.id !== "cat-work" && !cloudCategoryIds.has(category.id));
+    }
+
+    async function pullCloudState(options = {}) {
+      const manual = options.manual === true;
       const config = cloudConfig();
       if (!config.endpoint) {
         showToast("請先設定 Apps Script URL");
@@ -1360,6 +1381,16 @@
         const response = await fetch(url.toString(), { method: "GET" });
         const payload = await response.json();
         if (!payload.ok || !payload.state) throw new Error(payload.error || "load failed");
+        if (!isCompatibleCloudState(payload.state)) {
+          updateSyncStatus("雲端資料版本較舊");
+          showToast("雲端資料較舊，未覆蓋本機");
+          return;
+        }
+        if (!manual && wouldLoseLocalCategories(payload.state)) {
+          updateSyncStatus("保留本機分頁");
+          showToast("雲端缺少本機分頁，未自動覆蓋");
+          return;
+        }
         state = normalizeState(payload.state);
         saveState(true);
         render();
@@ -1476,6 +1507,7 @@
       const projects = sortedProjects();
       return {
         ...state,
+        schemaVersion: CLOUD_SCHEMA_VERSION,
         categories: sortedCategories(),
         projects,
         tasks: projects.flatMap((project) => sortedTasks(tasksForProject(project.id)))
@@ -2338,7 +2370,7 @@
     });
 
     el("syncSettingsBtn").addEventListener("click", openSyncModal);
-    el("syncPullBtn").addEventListener("click", pullCloudState);
+    el("syncPullBtn").addEventListener("click", () => pullCloudState({ manual: true }));
     el("syncPushBtn").addEventListener("click", pushCloudState);
     el("closeSyncModalBtn").addEventListener("click", closeSyncModal);
     el("cancelSyncBtn").addEventListener("click", closeSyncModal);
@@ -2384,7 +2416,8 @@
     });
 
     render();
-    if (cloudConfig().endpoint && cloudConfig().autoLoad) {
+    const initialCloudConfig = cloudConfig();
+    if (initialCloudConfig.endpoint && initialCloudConfig.autoLoad && initialCloudConfig.mode === "viewer") {
       pullCloudState();
     }
   </script>
